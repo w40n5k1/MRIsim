@@ -26,7 +26,7 @@ h1 small { font-weight: 400; color: var(--muted); font-size: 0.95rem; }
 .h1sel:hover { border-color: var(--accent); }
 #seqParams { display: contents; }
 .controls .err { color: #c62828; font-family: var(--mono); font-size: 0.85rem; }
-.legend canvas { width: 160px; height: 160px; flex: 0 0 160px; }
+.legend canvas { width: 192px; height: 192px; flex: 0 0 192px; }
 input[type=file] { display: none; }
 h1 .ver { font-family: var(--mono); font-weight: 500; font-size: 0.75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; vertical-align: middle; }
 h2 { font-size: 0.92rem; font-weight: 600; margin: 0 0 6px; }
@@ -681,7 +681,8 @@ const I18N = {
       ]],
       ['Espaço k', [
         'Cada amostra é <span class="m">S(t)</span> no instante em que <span class="m">k(t) = (k<sub>x</sub>, k<sub>y</sub>)</span> é inteiro. Como cada pixel carrega a fase <span class="m">−2π k·r<sub>p</sub>/N</span> acumulada pelos gradientes, <span class="m">S(k) = Σ<sub>p</sub> m<sub>p</sub> e<sup>−2πi(k<sub>x</sub>x<sub>p</sub> + k<sub>y</sub>y<sub>p</sub>)/N</sup></span>: a DFT direta das magnetizações, com <span class="m">m<sub>p</sub> = M<sub>0,p</sub>·(M<sub>z</sub> disponível/M<sub>0</sub>)·e<sup>−TE<sub>linha</sub>/T2</sup></span> para pulsos ideais.',
-        'Cor: matiz = <span class="m">arg S(k)</span> (0 = vermelho, π/2 = verde-amarelo, π = ciano, −π/2 = azul-violeta), intensidade = <span class="m">√(|S(k)|/ΣM<sub>0</sub>)</span> (ou linear), a mesma codificação da bola da legenda. O marcador é k(t); o salto tracejado é o k → −k do 180°.'
+        'Cor: matiz = <span class="m">arg S(k)</span> (0 = vermelho, π/2 = verde-amarelo, π = ciano, −π/2 = azul-violeta), intensidade = <span class="m">√(|S(k)|/ΣM<sub>0</sub>)</span> (ou linear), a mesma codificação da bola da legenda. O marcador é k(t); o salto tracejado é o k → −k do 180°.',
+        'Sobre a bola da legenda: <span class="m">M<sub>⊥</sub></span> de cada pixel no instante atual (traços, em unidades do maior <span class="m">M<sub>0</sub></span>) e a soma <span class="m">S(t)/ΣM<sub>0</sub></span> (seta branca), cuja ponta indica a cor que uma amostra tomada nesse instante teria. Durante a leitura, a seta branca pisca com contorno amarelo a cada amostra adquirida.'
       ]],
       ['Imagem real (Fourier reversa)', [
         '<span class="m">ρ(r) = (1/N²) Σ<sub>k</sub> S(k) e<sup>+2πi k·r/N</sup></span>. O objeto é real a menos de uma fase global, a fase do eco, <span class="m">φ<sub>0</sub> = arg S(0)</span> (o eco se forma em +x após um 90° em torno de y, em +y após um 90° em torno de x): ela é removida primeiro, <span class="m">S(k) → S(k) e<sup>−iφ<sub>0</sub></sup></span>. Agrupando então cada par conjugado {k, −k}: <span class="m">Z<sub>k</sub> = S(k) + S(−k)<sup>*</sup></span>, <span class="m">A<sub>k</sub> = |Z<sub>k</sub>|/N²</span>, <span class="m">φ<sub>k</sub> = arg Z<sub>k</sub></span>, e a contribuição real do par é <span class="m">A<sub>k</sub> cos(2π k·r/N + φ<sub>k</sub>)</span>; o termo DC é <span class="m">|S(0)|/N²</span>. Os (N²+1)/2 modos entram em ordem crescente de |k|; a soma é real por construção e a imagem mostra o seu módulo, como o scanner (tecidos com M<sub>z</sub> &lt; 0 no 90° aparecem claros). Branco = máximo da reconstrução completa.'
@@ -737,7 +738,8 @@ const I18N = {
       ]],
       ['k-space', [
         'Each sample is <span class="m">S(t)</span> at the instant when <span class="m">k(t) = (k<sub>x</sub>, k<sub>y</sub>)</span> is an integer. Since each pixel carries the phase <span class="m">−2π k·r<sub>p</sub>/N</span> accumulated by the gradients, <span class="m">S(k) = Σ<sub>p</sub> m<sub>p</sub> e<sup>−2πi(k<sub>x</sub>x<sub>p</sub> + k<sub>y</sub>y<sub>p</sub>)/N</sup></span>: the forward DFT of the magnetizations, with <span class="m">m<sub>p</sub> = M<sub>0,p</sub>·(available M<sub>z</sub>/M<sub>0</sub>)·e<sup>−TE<sub>line</sub>/T2</sup></span> for ideal pulses.',
-        'Color: hue = <span class="m">arg S(k)</span> (0 = red, π/2 = yellow-green, π = cyan, −π/2 = blue-violet), intensity = <span class="m">√(|S(k)|/ΣM<sub>0</sub>)</span> (or linear), the same encoding as the legend ball. The marker is k(t); the dashed jump is the 180°\'s k → −k.'
+        'Color: hue = <span class="m">arg S(k)</span> (0 = red, π/2 = yellow-green, π = cyan, −π/2 = blue-violet), intensity = <span class="m">√(|S(k)|/ΣM<sub>0</sub>)</span> (or linear), the same encoding as the legend ball. The marker is k(t); the dashed jump is the 180°\'s k → −k.',
+        'On the legend ball: <span class="m">M<sub>⊥</sub></span> of every pixel at the current instant (thin lines, in units of the largest <span class="m">M<sub>0</sub></span>) and their sum <span class="m">S(t)/ΣM<sub>0</sub></span> (white arrow), whose tip shows the colour a sample taken at that instant would get. During a readout, the white arrow blinks with a yellow outline at every acquired sample.'
       ]],
       ['Real image (inverse Fourier)', [
         '<span class="m">ρ(r) = (1/N²) Σ<sub>k</sub> S(k) e<sup>+2πi k·r/N</sup></span>. The object is real up to one global phase, the phase of the echo, <span class="m">φ<sub>0</sub> = arg S(0)</span> (the echo forms along +x after a 90° about y, along +y after a 90° about x): it is removed first, <span class="m">S(k) → S(k) e<sup>−iφ<sub>0</sub></sup></span>. Then, grouping each conjugate pair {k, −k}: <span class="m">Z<sub>k</sub> = S(k) + S(−k)<sup>*</sup></span>, <span class="m">A<sub>k</sub> = |Z<sub>k</sub>|/N²</span>, <span class="m">φ<sub>k</sub> = arg Z<sub>k</sub></span>, and the pair\'s real contribution is <span class="m">A<sub>k</sub> cos(2π k·r/N + φ<sub>k</sub>)</span>; the DC term is <span class="m">|S(0)|/N²</span>. The (N²+1)/2 modes enter in increasing |k|; the sum is real by construction and the image shows its magnitude, as the scanner does (tissues with M<sub>z</sub> &lt; 0 at the 90° appear bright). White = maximum of the full reconstruction.'
@@ -823,7 +825,7 @@ function enhanceSelects() {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const l of document.querySelectorAll('.ddlist.open')) l.classList.remove('open'); });
 
 function applyLang() {
-  const d = L();
+  const d = L(); wheelBase = null;
   $('sub').innerHTML = mk(loc(st.def.subtitle)); $('lead').innerHTML = mk(loc(st.def.lead));
   for (const o of $('seqSel').options) o.textContent = loc(st.defs[o.value].name);
   $('play').textContent = st.playing ? d.pause : d.play; $('reset').textContent = d.reset; $('prev').textContent = d.prev; $('next').textContent = d.next;
@@ -1067,9 +1069,14 @@ function renderK(i) {
   let last = null; for (const s of sim.samples) if (s.idx <= i) last = s;
   $('lastSample').textContent = last ? L().last(last.kx, last.ky, (Math.hypot(last.re, last.im) / sim.Smax).toFixed(3), Math.round(Math.atan2(last.im, last.re) * 180 / Math.PI)) : '';
 }
-function renderWheel() {
-  const cv = $('wheel'), Wc = 160, ctx = setupCanvas(cv, Wc, Wc), cx = 80, cy = 80, R = 52, d = L();
-  // solid ball: hue = phase (counter-clockwise from +x), radial coordinate = |S| with the same intensity law as the cells
+/* The legend ball under the k-space pane. Its background is the colour key of the k-space cells: hue = phase
+   (counter-clockwise from +x), radial coordinate = |S|/ΣM0 with the intensity law of the cells. On it, at every
+   instant: M⊥ of each pixel (thin lines, in units of the largest M0) and their sum S(t)/ΣM0 (white arrow). The tip
+   of the white arrow therefore lies on the colour that a sample taken at that instant gets in the k-space pane. */
+const WHEEL = { W: 192, R: 66 };
+let wheelBase = null, wheelDpr = 0;                 // background, drawn once per theme, language and intensity law
+function wheelBackground() {
+  const { W, R } = WHEEL, cv = document.createElement('canvas'), ctx = setupCanvas(cv, W, W), cx = W / 2, cy = W / 2, d = L();
   for (let r = R; r >= 1; r--) for (let q = 0; q < 72; q++) {
     const a0 = q * Math.PI / 36, a1 = a0 + Math.PI / 36 + 0.03;
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, -a1, -a0, false); ctx.closePath(); ctx.fillStyle = mixColor((a0 + a1) / 2, intensity(r / R)); ctx.fill();
@@ -1078,17 +1085,59 @@ function renderWheel() {
   // phase labels outside
   ctx.fillStyle = cssVar('--fg'); ctx.font = `10px ${cssVar('--mono')}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('0', cx + R + 10, cy); ctx.fillText('π', cx - R - 9, cy); ctx.fillText('π/2', cx, cy - R - 9); ctx.fillText('−π/2', cx, cy + R + 10);
-  // |S| arrow from the center outward (white, dark halo)
-  const ang = -0.6, x1 = cx + 0.86 * R * Math.cos(ang), y1 = cy - 0.86 * R * Math.sin(ang);
-  arrow(ctx, cx, cy, x1, y1, '#fff', 2, 'rgba(0,0,0,0.55)');
-  ctx.font = `bold 11px ${cssVar('--font')}`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineJoin = 'round';
-  const lx = cx + 0.55 * R * Math.cos(ang) - 11 * Math.sin(ang) + 2, ly = cy - 0.55 * R * Math.sin(ang) - 11 * Math.cos(ang) - 1;
-  ctx.strokeText(d.mag, lx, ly); ctx.fillStyle = '#fff'; ctx.fillText(d.mag, lx, ly);
   // the word "phase" along the upper-right edge, outside the ball
   const word = d.phase, rr = R + 12; ctx.font = `600 12px ${cssVar('--font')}`; ctx.fillStyle = cssVar('--fg');
   const widths = [...word].map(ch => ctx.measureText(ch).width), total = widths.reduce((a, b) => a + b, 0), span = total / rr;
   let a = Math.PI / 4 + span / 2;        // centered on 45°, reading clockwise
   [...word].forEach((ch, k) => { const half = widths[k] / 2 / rr; a -= half; ctx.save(); ctx.translate(cx + rr * Math.cos(a), cy - rr * Math.sin(a)); ctx.rotate(Math.PI / 2 - a); ctx.fillText(ch, 0, 0); ctx.restore(); a -= half; });
+  return cv;
+}
+// the fixed arrow that names the radial coordinate, |S| (white, dark halo)
+function wheelKeyArrow(ctx, cx, cy, R) {
+  const ang = -0.6, x1 = cx + 0.86 * R * Math.cos(ang), y1 = cy - 0.86 * R * Math.sin(ang), d = L();
+  arrow(ctx, cx, cy, x1, y1, '#fff', 2, 'rgba(0,0,0,0.55)');
+  ctx.font = `bold 11px ${cssVar('--font')}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineJoin = 'round';
+  const lx = cx + 0.55 * R * Math.cos(ang) - 11 * Math.sin(ang) + 2, ly = cy - 0.55 * R * Math.sin(ang) - 11 * Math.cos(ang) - 1;
+  ctx.strokeText(d.mag, lx, ly); ctx.fillStyle = '#fff'; ctx.fillText(d.mag, lx, ly);
+}
+// white arrow with outlines, widest first: [[colour, extra width on each side], ...]; a dot when it has no length
+function wheelSumArrow(ctx, x0, y0, x1, y1, w, outlines) {
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+  ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (len < 2) {
+    for (const [col, ex] of outlines) { ctx.beginPath(); ctx.arc(x0, y0, 2.6 + ex, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(x0, y0, 2.6, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineCap = 'butt'; return;
+  }
+  const hl = Math.min(10, len * 0.6), hw = hl * 0.5, ux = dx / len, uy = dy / len;
+  const shaft = () => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux * hl * 0.6, y1 - uy * hl * 0.6); ctx.stroke(); };
+  const head = () => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - ux * hl - uy * hw, y1 - uy * hl + ux * hw); ctx.lineTo(x1 - ux * hl + uy * hw, y1 - uy * hl - ux * hw); ctx.closePath(); };
+  for (const [col, ex] of outlines) { ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w + 2 * ex; shaft(); head(); ctx.fill(); ctx.lineWidth = 2 * ex; ctx.stroke(); }
+  ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = w; shaft(); head(); ctx.fill(); ctx.lineCap = 'butt';
+}
+// null outside a readout window. Inside one, on = the instant is within a quarter of a dwell time of a sampling
+// instant, so that the mark blinks once per sample as time runs; played faster than ten samples per second, it stays on.
+function samplingAt(t) {
+  const sg = E.segmentAt(st.S, t); if (sg.kind !== 'adc' || !(sg.e.n > 0)) return null;
+  const dwell = sg.e.dur / sg.e.n, f = (t - sg.e.t) / dwell;
+  return { on: (st.playing && dwell / st.speed < 0.1) || Math.abs(f - Math.floor(f) - 0.5) <= 0.25 };
+}
+function renderWheel(i, t) {
+  const { W, R } = WHEEL, dpr = window.devicePixelRatio || 1, ctx = setupCanvas($('wheel'), W, W), cx = W / 2, cy = W / 2, sim = st.sim;
+  if (!wheelBase || wheelDpr !== dpr) { wheelBase = wheelBackground(); wheelDpr = dpr; }
+  ctx.drawImage(wheelBase, 0, 0, W, W);
+  if (!sim) { wheelKeyArrow(ctx, cx, cy, R); return; }
+  const NP = sim.NPIX, o = i * NP, m0max = Math.max(...sim.M0) || 1, sc = R / m0max, fg = cssVar('--fg');
+  let sx = 0, sy = 0;
+  ctx.save(); ctx.globalAlpha = 0.6; ctx.strokeStyle = fg; ctx.fillStyle = fg; ctx.lineWidth = 1; ctx.setLineDash([]);
+  ctx.beginPath();
+  for (let p = 0; p < NP; p++) { const mx = sim.Mx[o + p], my = sim.My[o + p]; sx += mx; sy += my; if (Math.hypot(mx, my) * sc >= 1) { ctx.moveTo(cx, cy); ctx.lineTo(cx + mx * sc, cy - my * sc); } }
+  ctx.stroke();
+  for (let p = 0; p < NP; p++) { const mx = sim.Mx[o + p], my = sim.My[o + p]; if (Math.hypot(mx, my) * sc >= 1) { ctx.beginPath(); ctx.arc(cx + mx * sc, cy - my * sc, 1.7, 0, 2 * Math.PI); ctx.fill(); } }
+  ctx.restore();
+  const smp = samplingAt(t), running = st.u > 1e-6 && st.u < st.L.uEnd - 1e-6;
+  if (!running) wheelKeyArrow(ctx, cx, cy, R);        // shown at the start and at the end only: during the acquisition it would be taken for the sum
+  const k = R / (sim.Smax || 1), dark = ['rgba(0,0,0,0.6)', 1];
+  wheelSumArrow(ctx, cx, cy, cx + sx * k, cy - sy * k, 2.6, smp && smp.on ? [['rgba(0,0,0,0.65)', 3.4], ['#ffd60a', 2.4]] : [dark]);
 }
 function bandAt(t) { const B = st.S.bands; for (let i = B.length - 1; i >= 0; i--) if (t >= B[i].t - 1e-9) return i; return -1; }
 function segmentText(t) {
@@ -1225,7 +1274,7 @@ function render() {
   const bandTxt = bi >= 0 ? `<b>${mk(B[bi].label)}</b> · ` : '';
   $('status').innerHTML = d.status(t.toFixed(1), bandTxt, sim.kxM[i].toFixed(2), sim.kyM[i].toFixed(2), mk(seg));
   fResetIfStale(i);
-  renderSpins(i); renderK(i); renderFourier(i);
+  renderSpins(i); renderK(i); renderWheel(i, t); renderFourier(i);
 }
 
 /* ---------- wiring ---------- */
@@ -1287,12 +1336,12 @@ document.addEventListener('keydown', e => {
 });
 const ro = new ResizeObserver(() => { if (st.sim) render(); }); ro.observe($('spins')); ro.observe($('kspace')); ro.observe($('img')); ro.observe($('mode'));
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
-mq.addEventListener('change', () => { refreshTheme(); renderWheel(); render(); });
-new MutationObserver(() => { refreshTheme(); renderWheel(); render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+mq.addEventListener('change', () => { refreshTheme(); wheelBase = null; render(); });
+new MutationObserver(() => { refreshTheme(); wheelBase = null; render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 for (const def of PHANTOMS) registerPhantom(def);
 for (const def of SEQUENCES) registerSequence(def);
-refreshTheme(); selectSequence('se'); renderWheel();
+refreshTheme(); selectSequence('se');
 })();
 </script>
 

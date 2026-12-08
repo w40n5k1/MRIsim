@@ -1049,11 +1049,12 @@ function renderK(i) {
   ctx.strokeStyle = cssVar('--line'); ctx.lineWidth = 1; ctx.setLineDash([]);
   for (let q = 0; q <= N; q++) { ctx.beginPath(); ctx.moveTo(ox + q * c, oy); ctx.lineTo(ox + q * c, oy + G); ctx.moveTo(ox, oy + q * c); ctx.lineTo(ox + G, oy + q * c); ctx.stroke(); }
   axisLabels(ctx, N, pad, c, W, H, 'kx', 'ky');
-  // trajectory of the current TR, jump dashed
+  // trajectory of the current TR, jump dashed; with the k(t) marker, left out once the acquisition has ended
+  const ended = st.u >= st.L.uEnd - 1e-6;
   const bi = bandAt(t), i0 = bi < 0 ? 0 : E.indexAt(sim, sim.S.bands[bi].t);
   ctx.lineWidth = 1.4; ctx.strokeStyle = cssVar('--cursor');
   let lastX = px(sim.kxM[i0]), lastY = py(sim.kyM[i0]);
-  for (let q = i0 + 1; q <= i; q++) {
+  for (let q = i0 + 1; q <= i && !ended; q++) {
     const X = px(sim.kxM[q]), Y = py(sim.kyM[q]);
     if (Math.abs(sim.kxM[q] - sim.kxM[q - 1]) + Math.abs(sim.kyM[q] - sim.kyM[q - 1]) > 0.5) ctx.setLineDash([4, 4]); else ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.lineTo(X, Y); ctx.stroke(); lastX = X; lastY = Y;
@@ -1064,7 +1065,7 @@ function renderK(i) {
     for (const [kx, ky] of F.data.modes[F.step].cells) ctx.strokeRect(px(kx - 0.5) + 2, py(ky + 0.5) + 2, c - 4, c - 4);
   }
   const mx = px(sim.kxM[i]), my = py(sim.kyM[i]);
-  ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, 2 * Math.PI); ctx.fillStyle = cssVar('--cursor'); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  if (!ended) { ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, 2 * Math.PI); ctx.fillStyle = cssVar('--cursor'); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
   // last acquired sample text
   let last = null; for (const s of sim.samples) if (s.idx <= i) last = s;
   $('lastSample').textContent = last ? L().last(last.kx, last.ky, (Math.hypot(last.re, last.im) / sim.Smax).toFixed(3), Math.round(Math.atan2(last.im, last.re) * 180 / Math.PI)) : '';

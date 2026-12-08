@@ -20,8 +20,10 @@ Hosted copies: https://w40n5k1.github.io/MRIsim/ and https://w40n5k1.github.io/M
 
 Controls of the simulator, row by row: acquisition (play, restart, step by event, speed); the parameters declared
 by the sequence file, then the global T1/T2 override; object (the phantom), N (odd, 3 to 17), linear intensity,
-compress TR, language (pt/en); copy diagram SVG, load sequence (.json), copy sequence JSON, load phantom (.json),
-phantom editor. A painted phantom (one that carries a `grid`) sets N to its own size when chosen or loaded.
+compress TR, language (pt/en); copy diagram SVG, load sequence, save sequence, load phantom, phantom editor.
+"Save sequence" writes the current definition, with the values of the controls as its defaults, to a `.json`
+file: through the browser's save dialog where there is one (Chromium), otherwise to the downloads folder. A
+painted phantom (one that carries a `grid`) sets N to its own size when chosen or loaded.
 
 ## Files
 

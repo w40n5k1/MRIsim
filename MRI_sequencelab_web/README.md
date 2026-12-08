@@ -5,10 +5,11 @@ Two self-contained pages; open them in any browser, nothing to install.
 
 - `sequence_lab_v1.html`: the simulator. The heading selects the sequence (Spin Echo, Fast Spin Echo, FLAIR, or
   any sequence file loaded from disk). Below it: the sequence diagram with a time cursor; the N x N pixel array
-  (Bloch spheres up to N = 9, transverse arrows only above that); k-space filling in as the samples are acquired,
-  and under it the colour key of the cells (hue = phase, radius = |S|), on which the transverse magnetization of
-  every pixel and their sum (white arrow) are drawn at each instant; the sum blinks with a yellow outline at every
-  sample;
+  (Bloch spheres up to N = 9, transverse arrows only above that); k-space filling in as the samples are acquired;
+  beside the diagram, the colour key of phase (hue = phase, radius = |S|), on which the vector sum that makes the
+  signal is drawn at each instant: the transverse magnetization of the pixels joined tip to tail, row by row, and
+  their sum as a white arrow, which blinks with a yellow outline at every sample; a second disc shows the same
+  picture magnified to the size of the chain;
   the inverse Fourier reconstruction, one mode at a time, after the phase of the echo is removed, with the ideal
   image and the residual; a tab with the equations behind each pane.
 - `phantom_editor_v1.html`: the phantom editor. The simulator links to it and it links back, so keep the two

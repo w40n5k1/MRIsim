@@ -4,8 +4,11 @@
 plot_diagram   the sequence diagram: rows RF, Gpe (y), Gfe (x), Signal, with the bands, arrows and marks
                declared in the sequence file, the |S(t)| envelope, the readouts and the acquired samples,
                and an optional time cursor
-plot_pixels    the pixel array at one instant: cells colored by proton density, tissue or transverse phase,
-               with the transverse magnetization (red arrow) and Mz (blue arrow, drawn along y)
+plot_pixels    the pixel array at one instant: cells colored by proton density, tissue, or proton density and
+               transverse phase, with the transverse magnetization (dark blue arrow) and Mz (teal arrow, drawn
+               along y)
+plot_vector_sum  the signal as a vector sum: the transverse magnetizations of the pixels laid tip to tail on the
+               phase disc, and their resultant S
 plot_kspace    the acquired samples on the k grid (hue = phase, intensity = |S|) with the k marker
 plot_image     the reconstruction, the ideal image or the residual
 overview       one figure with all of the above at a chosen time
@@ -13,7 +16,7 @@ animate        the same as a frame-by-frame animation written to a .gif or .mp4 
 
 Idle gaps longer than GAPMIN ms (TR tails, inversion delays) are drawn compressed to GAP_W ms of width, with
 dashed baselines; the Layout class holds the piecewise-linear map between time and drawing coordinate.
-The interactive viewer (viewer.py) reuses kspace_rgb and plot_diagram.
+The interactive viewer (viewer.py) reuses kspace_rgb, cell_rgb and plot_diagram.
 """
 from __future__ import annotations
 
@@ -22,7 +25,7 @@ import math
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle
+from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
 
 from .engine import Schedule, Simulation, loc
 from .recon import Recon, reconstruct
@@ -30,7 +33,11 @@ from .recon import Recon, reconstruct
 GAPMIN = 25.0      # ms; idle gaps longer than this are compressed
 GAP_W = 10.0       # ms of drawing width given to a compressed gap
 COL = {"rf": "#2e7d2a", "gy": "#d4701c", "gx": "#2b5aa8", "sig": "#1f4e9a", "env": "#9aa8bd",
-       "te": "#1a9e2a", "tr": "#e0231d", "esp": "#7b1fa2", "cursor": "#c2185b"}
+       "te": "#1a9e2a", "tr": "#e0231d", "esp": "#7b1fa2", "cursor": "#c2185b",
+       "Mperp": "#1e3fae", "Mz": "#0e9aa7"}     # arrows: transverse magnetization, longitudinal magnetization
+# Pixel arrows are drawn in data units with a thin white edge, which keeps them visible on dark cells.
+ARROW = dict(angles="xy", scale_units="xy", edgecolor="w", linewidth=0.3)
+PIXEL_TITLE = "{N}×{N} pixels: M$_\\perp$ (dark blue), M$_z$ (teal, along y)"
 
 
 # =============================================================================================== layout
@@ -223,38 +230,121 @@ def kspace_rgb(K: np.ndarray, Smax: float, bg=(1, 1, 1), sqrt_intensity: bool = 
     return out
 
 
+def cell_rgb(sim: Simulation, i: int, mode: str = "density", phantom=None) -> np.ndarray:
+    """RGB image (N, N, 3) of the pixel cells at time index i.
+
+    mode   "density": gray g = 0.1 + 0.9 M0/max(M0), the proton density;
+           "tissue":  the phantom's tissue colors (needs `phantom`; falls back to "density" without it);
+           "phase":   proton density and transverse phase together: the brightness is the same g, the hue is
+                      the phase of M_perp = Mx + i My, and the saturation is sqrt(|M_perp|/M0), the fraction of
+                      the pixel's magnetization that lies in the transverse plane.  A pixel with no transverse
+                      magnetization therefore shows its density in gray, as in "density", and never goes dark.
+    """
+    N = sim.S.N
+    if mode == "tissue" and phantom is not None:
+        return phantom.colors()
+    m0max = max(1e-9, sim.M0.max())
+    g = 0.1 + 0.9 * np.minimum(1, sim.M0 / m0max)
+    out = np.repeat(g[:, None], 3, axis=1)
+    if mode == "phase":
+        m = sim.Mx[i] + 1j * sim.My[i]
+        for p in np.flatnonzero(sim.M0 > 1e-9):
+            a = math.sqrt(min(1.0, abs(m[p]) / sim.M0[p]))
+            out[p] = g[p] * ((1 - a) + a * np.array(_phase_color(np.angle(m[p]))))
+    return out.reshape(N, N, 3)
+
+
 # =============================================================================================== panels
 
 def plot_pixels(sim: Simulation, i: int, ax=None, phantom=None, mode: str = "density"):
     """Pixel array at time index i.
 
-    mode   "density": gray = proton density;  "tissue": the phantom's tissue colors (needs `phantom`);
-           "phase": hue = phase of M_perp, intensity = |M_perp|
-    Arrows: red = transverse magnetization (Mx, My); blue = Mz, drawn along y for lack of a third axis.
+    mode   "density", "tissue" (needs `phantom`) or "phase": see cell_rgb
+    Arrows: dark blue = transverse magnetization (Mx, My); teal = Mz, drawn along y for lack of a third axis.
     """
     N = sim.S.N
     if ax is None:
         _, ax = plt.subplots(figsize=(4, 4))
     m0max = max(1e-9, sim.M0.max())
-    if mode == "tissue" and phantom is not None:
-        img = phantom.colors()
-    elif mode == "phase":
-        K = (sim.Mx[i] + 1j * sim.My[i]).reshape(N, N)
-        img = kspace_rgb(K, m0max)
-    else:
-        g = (0.1 + 0.9 * np.minimum(1, sim.M0 / m0max)).reshape(N, N)
-        img = np.stack([g, g, g], -1)
-    ax.imshow(img, extent=(-N / 2, N / 2, -N / 2, N / 2), interpolation="nearest")
+    ax.imshow(cell_rgb(sim, i, mode, phantom), extent=(-N / 2, N / 2, -N / 2, N / 2), interpolation="nearest")
     X = np.arange(N) - (N - 1) / 2
     xx, yy = np.meshgrid(X, X[::-1])
     mx, my, mz = sim.Mx[i].reshape(N, N), sim.My[i].reshape(N, N), sim.Mz[i].reshape(N, N)
-    ax.quiver(xx, yy, mx, my, color="#d62828", angles="xy", scale_units="xy", scale=m0max / 0.42, width=0.012)
-    ax.quiver(xx, yy, np.zeros_like(mz), mz, color="#1d5fd1", angles="xy", scale_units="xy", scale=m0max / 0.42, width=0.008, alpha=0.8)
+    ax.quiver(xx, yy, mx, my, color=COL["Mperp"], **ARROW, width=0.012, scale=m0max / 0.42)
+    ax.quiver(xx, yy, np.zeros_like(mz), mz, color=COL["Mz"], **ARROW, width=0.008, scale=m0max / 0.42)
     ax.set_xticks(axis_ticks(N))
     ax.set_yticks(axis_ticks(N))
     ax.set_xlabel("x")
     ax.set_ylabel("y")
-    ax.set_title(f"{N}×{N} pixels: M$_\\perp$ (red), M$_z$ (blue, drawn along y)", fontsize=9)
+    ax.set_title(PIXEL_TITLE.format(N=N), fontsize=9)
+    return ax
+
+
+# Signal as a vector sum.
+
+def vector_chain(sim: Simulation, i: int) -> np.ndarray:
+    """Partial sums of the transverse magnetization at time index i, in pixel order p = row*N + col (row by row
+    from the top left): the complex array c of length N*N + 1 with c[0] = 0 and c[p + 1] = c[p] + Mx[p] + i My[p].
+    Its last entry is the signal, c[-1] = sim.signal[i]."""
+    return np.concatenate([[0j], np.cumsum(sim.Mx[i] + 1j * sim.My[i])])
+
+
+def plot_vector_sum(sim: Simulation, i: int, ax=None, zoom: bool = False):
+    """The signal at time index i as a vector sum on the phase disc.
+
+    The disc is the complex plane of S = sum over the pixels of Mx + i My, with hue = phase as in the k-space
+    panel.  The transverse magnetizations of the pixels are laid tip to tail in pixel order (dark blue chain,
+    see vector_chain); the white arrow from the center to the end of the chain is their resultant, S.  Chain and
+    resultant are drawn at one scale, so the picture is the sum itself: pixels in phase make a straight chain of
+    length sum(M0), a phase-encoded object curls it up, and a sample is the arrow that is left.
+
+    zoom   False: the disc has radius sim.Smax = sum(M0), the largest possible |S|; a gray circle marks the
+                  region that the zoomed disc shows
+           True:  the disc has the radius of the farthest point of the chain, so that a curled-up chain, whose
+                  resultant is small, fills it
+
+    Both discs side by side:
+        fig, (a, b) = plt.subplots(1, 2)
+        plot_vector_sum(sim, i, ax=a); plot_vector_sum(sim, i, ax=b, zoom=True)
+    """
+    if ax is None:
+        _, ax = plt.subplots(figsize=(4, 4))
+    c = vector_chain(sim, i)
+    far = float(np.abs(c).max())                       # radius of the smallest centered disc holding the chain
+    R = far if zoom and far > 0 else sim.Smax
+
+    # Background: hue = polar angle, intensity = sqrt(radius/R), transparent outside the disc.
+    n = 361
+    u = np.linspace(-R, R, n)
+    z = u[None, :] + 1j * u[:, None]
+    lut = np.array([_phase_color(2 * np.pi * k / 360) for k in range(360)])
+    rgb = lut[np.floor(np.angle(z) % (2 * np.pi) / (2 * np.pi) * 360).astype(int) % 360]
+    a = np.sqrt(np.minimum(1, np.abs(z) / R))[..., None]
+    rgba = np.dstack([1 + a * (rgb - 1), (np.abs(z) <= R).astype(float)])
+    ax.imshow(rgba, extent=(-R, R, -R, R), origin="lower", interpolation="bilinear")
+    ax.add_patch(Circle((0, 0), R, fill=False, ec="#5b6475", lw=0.8))
+    if not zoom and 0 < far < R:
+        ax.add_patch(Circle((0, 0), far, fill=False, ec="#5b6475", lw=0.8))
+
+    # The resultant (white arrow with a dark outline), then the chain on top of it (dark blue on a white edge).
+    if abs(c[-1]) > 1e-9 * R:
+        ax.add_patch(FancyArrowPatch((0, 0), (c[-1].real, c[-1].imag), shrinkA=0, shrinkB=0, fc="w", ec="k", lw=0.8,
+                                     arrowstyle="simple,tail_width=3.2,head_width=9,head_length=10", zorder=3))
+    else:
+        ax.plot([0], [0], "o", color="w", mec="k", ms=5, zorder=3)
+    ax.plot(c.real, c.imag, color="w", lw=2.8, solid_joinstyle="round", zorder=4)
+    ax.plot(c.real, c.imag, color=COL["Mperp"], lw=1.5, solid_joinstyle="round", zorder=5)
+    ax.set_xlim(-1.04 * R, 1.04 * R)
+    ax.set_ylim(-1.04 * R, 1.04 * R)
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.set_xlabel("S$_x$ = Σ M$_x$")
+    ax.set_ylabel("S$_y$ = Σ M$_y$")
+    S = c[-1]
+    ax.set_title(f"|S|/ΣM$_0$ = {abs(S) / sim.Smax:.3f}" + (f", zoom ×{sim.Smax / R:.3g}" if zoom else ""), fontsize=9)
     return ax
 
 

@@ -11,13 +11,15 @@ sequences/*.json      pulse sequences (spin_echo, fast_spin_echo, flair); same f
 mrisim/engine.py      expressions, sequence compiler (JSON -> schedule), Bloch simulation
 mrisim/phantoms.py    tissue dictionary and phantom rendering
 mrisim/recon.py       inverse DFT by conjugate-pair modes, ideal contrast image, residual
-mrisim/plot.py        diagram, pixel array, k-space, image panels, static overview figure, animation to file
+mrisim/plot.py        diagram, pixel array, signal as a vector sum, k-space, image panels, static overview figure,
+                      animation to file
 mrisim/viewer.py      interactive window: sequence / phantom / N / parameter selectors, time slider and play, cell mode,
                       mode-by-mode Fourier, residual gain
 mrisim/phantom_editor.py  paint a phantom pixel by pixel (python -m mrisim.phantom_editor), save/load phantom files
 mrisim/__main__.py    command line
 tests/                samples = DFT(M0) x decay; the textbook spin-echo formula; samples independent of the time grid;
-                      sample-by-sample cross-check with the JavaScript engine; phantom files and editor; data files
+                      sample-by-sample cross-check with the JavaScript engine; phantom files and editor; data files;
+                      the vector chain ends at the signal, and the pixel colors
                       identical to the browser version's
 ```
 
@@ -45,6 +47,25 @@ rec = reconstruct(sim)                      # rec.modes (DC + conjugate pairs), 
 fig, rec = overview(sim, ph, t=2790)        # static: diagram + panels at a cursor time
 view(sim, ph)                               # interactive viewer for this one simulation
 lab(N=9, lang="en")                         # viewer with selectors; lab(sequences_dir, phantoms_dir, tissues_path, ...)
+```
+
+Pixel panel (`plot_pixels`, and the viewer). Arrows: dark blue for the transverse magnetization (M_x, M_y), teal
+for M_z, drawn along y. Cell modes: `"density"` (gray, proton density), `"tissue"` (the phantom's colors) and
+`"phase"`, which shows density and phase together: brightness = proton density, hue = phase of M_perp,
+saturation = sqrt(|M_perp|/M0). A pixel without transverse magnetization shows its density in gray.
+
+The signal as a vector sum. `plot_vector_sum(sim, i)` draws, on the phase disc, the transverse magnetizations of
+the pixels at time index `i` laid tip to tail in pixel order (row by row from the top left) and their resultant,
+S = sum of M_x + i M_y, at one scale: the disc has radius sum(M0), the largest possible |S|. With `zoom=True` the
+disc has the radius of the farthest point of the chain, for the instants at which the chain is curled up and S is
+small. `vector_chain(sim, i)` returns the partial sums themselves. The function stands alone; the viewer does not
+call it.
+
+```python
+import matplotlib.pyplot as plt
+i = sim.samples[0]["idx"]                   # time index of the first acquired sample
+fig, (a, b) = plt.subplots(1, 2)
+plot_vector_sum(sim, i, ax=a); plot_vector_sum(sim, i, ax=b, zoom=True)
 ```
 
 `sim.samples` is the list of acquired k-space points: `{t, shot, adc, j, idx, kx, ky, S}`; `sim.kspace()` puts

@@ -15,9 +15,9 @@ the mouse button is released, since they fire continuously while dragged.  The w
 kept for the time slider, about 40 MB at N = 15 and 0.6 GB at N = 35 for a spin echo, so large N is slow to
 rebuild; for images without the history use the mrisim_fast package.
 Top: the sequence diagram with a time cursor.  Bottom row: the pixel array (cells colored by tissue, proton
-density or transverse phase; arrows for M_perp and Mz), k-space filling in as the samples are acquired, the
-partial reconstruction |sum of the first n modes|, the mode being added (green frame; its two conjugate cells are
-boxed in k-space), and the ideal image, replaced by the residual once every mode is in.
+density, or proton density and transverse phase; arrows for M_perp and Mz), k-space filling in as the samples
+are acquired, the partial reconstruction |sum of the first n modes|, the mode being added (green frame; its two
+conjugate cells are boxed in k-space), and the ideal image, replaced by the residual once every mode is in.
 Controls: a time slider with a play button (the slider runs in the diagram's drawing coordinate, so compressed
 gaps pass quickly); a mode slider with a Fourier play button; cell-color mode; residual gain.
 
@@ -39,7 +39,7 @@ from matplotlib.widgets import Button, CheckButtons, RadioButtons, Slider
 
 from .engine import Simulation, compile_sequence, load_json, loc, param_defaults, simulate
 from .phantoms import load_tissues, render_phantom
-from .plot import COL, Layout, axis_ticks, kspace_rgb, plot_diagram
+from .plot import ARROW, COL, PIXEL_TITLE, Layout, axis_ticks, cell_rgb, kspace_rgb, plot_diagram
 from .recon import reconstruct
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent      # folder holding sequences/, phantoms/, tissues.json
@@ -51,11 +51,11 @@ ORDER = ["se", "fse", "flair", "squareAir", "letterFAir", "uniform", "square", "
 # Interface texts.
 TXT = {
     "pt": dict(t="t", play="▶ aquisição", pause="❚❚ pausa", modes="modos", fourier="▶ Fourier", fpause="❚❚ pausa",
-               cell=("tecido", "densidade", "fase"), image="|Σ modos| ({}/{})", mode="modo k = ({}, {}), A = {:.3f}",
+               cell=("tecido", "ρ prótons", "ρ + fase"), image="|Σ modos| ({}/{})", mode="modo k = ({}, {}), A = {:.3f}",
                resid="resíduo (|imagem|/c − ideal)/máx", ideal="imagem ideal: |M⊥| em k = 0", gain="ganho do resíduo",
                seq="sequência", phantom="fantoma", n="N × N pixels", params="parâmetros"),
     "en": dict(t="t", play="▶ acquisition", pause="❚❚ pause", modes="modes", fourier="▶ Fourier", fpause="❚❚ pause",
-               cell=("tissue", "density", "phase"), image="|Σ modes| ({}/{})", mode="mode k = ({}, {}), A = {:.3f}",
+               cell=("tissue", "ρ protons", "ρ + phase"), image="|Σ modes| ({}/{})", mode="mode k = ({}, {}), A = {:.3f}",
                resid="residual (|image|/c − ideal)/max", ideal="ideal image: |M⊥| at k = 0", gain="residual gain",
                seq="sequence", phantom="phantom", n="N × N pixels", params="parameters"),
 }
@@ -277,20 +277,18 @@ class Lab:
         self.cursor = self.axd.axvline(0, color=COL["cursor"], lw=1.2)
         self.tlabel = self.axd.text(0.0, 1.02, "t = 0.0 ms", transform=self.axd.transAxes, fontsize=9)
 
-        # Pixel array: color image plus two quivers (M_perp in red, Mz along y in blue).
+        # Pixel array: color image plus two quivers (M_perp in dark blue, Mz along y in teal).
         X = np.arange(N) - self.H
         xx, yy = np.meshgrid(X, X[::-1])
         self.img_p = self.axp.imshow(self._cell_img(0), extent=self.ext, interpolation="nearest")
         z = np.zeros((N, N))
-        self.q_perp = self.axp.quiver(xx, yy, z, z, color="#d62828", angles="xy", scale_units="xy",
-                                      scale=self.m0max / 0.42, width=0.012)
-        self.q_z = self.axp.quiver(xx, yy, z, z, color="#1d5fd1", angles="xy", scale_units="xy",
-                                   scale=self.m0max / 0.42, width=0.008, alpha=0.8)
+        self.q_perp = self.axp.quiver(xx, yy, z, z, color=COL["Mperp"], **ARROW, scale=self.m0max / 0.42, width=0.012)
+        self.q_z = self.axp.quiver(xx, yy, z, z, color=COL["Mz"], **ARROW, scale=self.m0max / 0.42, width=0.008)
         self.axp.set_xticks(axis_ticks(N))
         self.axp.set_yticks(axis_ticks(N))
         self.axp.set_xlabel("x")
         self.axp.set_ylabel("y")
-        self.axp.set_title(f"{N}×{N} pixels: M$_\\perp$ (red), M$_z$ (blue, along y)", fontsize=9)
+        self.axp.set_title(PIXEL_TITLE.format(N=N), fontsize=9)
 
         # k-space: color image, marker with trail, and two boxes for the cells of the current mode.
         self.img_k = self.axk.imshow(self._k_img(0), extent=self.ext, interpolation="nearest")
@@ -348,13 +346,7 @@ class Lab:
 
     def _cell_img(self, i):
         """RGB image of the pixel cells at time index i in the current cell mode."""
-        N = self.sim.S.N
-        if self.cell_mode == "tissue":
-            return self.ph.colors()
-        if self.cell_mode == "phase":
-            return kspace_rgb((self.sim.Mx[i] + 1j * self.sim.My[i]).reshape(N, N), self.m0max)
-        g = (0.1 + 0.9 * np.minimum(1, self.sim.M0 / self.m0max)).reshape(N, N)
-        return np.stack([g, g, g], -1)
+        return cell_rgb(self.sim, i, self.cell_mode, self.ph)
 
     def _k_img(self, i):
         """RGB image of k-space with the samples acquired up to time index i."""
